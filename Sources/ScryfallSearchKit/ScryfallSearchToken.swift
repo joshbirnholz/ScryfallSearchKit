@@ -233,7 +233,8 @@ indirect public enum ScryfallSearchToken: Hashable, Equatable, Codable, Sendable
   }
   
   public enum Format: String, CaseIterable, Codable, Sendable {
-    case standard, future, historic, timeless, gladiator, pioneer, explorer, modern, legacy, pauper, vintage, penny, commander, oathbreaker, brawl, historicbrawl, alchemy, paupercommander, duel, oldschool, premodern, predh
+    // Matches the format list on scryfall.com/advanced, in its order.
+    case standard, future, historic, timeless, gladiator, pioneer, modern, legacy, pauper, vintage, penny, commander, oathbreaker, standardbrawl, brawl, competitivebrawl, alchemy, paupercommander, duel, oldschool, premodern, predh, tlr
     
     public var name: String {
       switch self {
@@ -247,8 +248,6 @@ indirect public enum ScryfallSearchToken: Hashable, Equatable, Codable, Sendable
         return "Gladiator"
       case .pioneer:
         return "Pioneer"
-      case .explorer:
-        return "Explorer"
       case .modern:
         return "Modern"
       case .legacy:
@@ -261,10 +260,12 @@ indirect public enum ScryfallSearchToken: Hashable, Equatable, Codable, Sendable
         return "Penny Dreadful"
       case .commander:
         return "Commander"
-      case .brawl:
+      case .standardbrawl:
         return "Standard Brawl"
-      case .historicbrawl:
+      case .brawl:
         return "Brawl"
+      case .competitivebrawl:
+        return "Competitive Brawl"
       case .alchemy:
         return "Alchemy"
       case .paupercommander:
@@ -281,6 +282,8 @@ indirect public enum ScryfallSearchToken: Hashable, Equatable, Codable, Sendable
         return "Oathbreaker"
       case .predh:
         return "PreDH"
+      case .tlr:
+        return "Tiny Leaders: Reborn"
       }
     }
   }
