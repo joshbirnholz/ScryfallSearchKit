@@ -291,7 +291,7 @@ indirect public enum ScryfallSearchToken: Hashable, Equatable, Codable, Sendable
   public enum Criterion: String, CaseIterable, Codable, Sendable {
     case adventure, arenaid, artist, artistmisprint, augmentation, back, booster, boosterfun, brawlcommander, buyabox, ci, colorshifted, commander, companion, manland, datestamped, digital, doublesided, etb, etched, englishart, extra, firstprint, flavorname, flavor, flip, foil, fbb, fwb, frenchvanilla, fullart, funny, future, gameday, hires, historic, splitmana, intropack, invitational, leveler, localizedname, mtgoid, masterpiece, meld, modal, mdfc, modern, multiverse, new, nonfoil, old, oversized, paperart, party, permanent, phyrexian, planeswalkerdeck, prerelease, printedtext, promo, promostamped, release, reprint, reserved, spell, spikey, split, starterdeck, story, tcgplayer, textless, timeshifted, token, tombstone, transform, onlyprint, vanilla, variation, watermark, alchemy, bear, stamp, outlaw, serialized, gamechanger, beginnerbox, startercollection, universesbeyond, normal, finalfantasy, atypical, `default`, prepare, sourcematerial, worthy
     
-    case artseries, borderless, cardmarket, `class`, contentwarning, covered, duelcommander, extended, illustration, lights, notuniversesbeyond, `oathbreaker`, partner, planar, related, reversible, showcase, spellbook, stamped
+    case artseries, borderless, cardmarket, `class`, contentwarning, covered, duelcommander, extended, illustration, lights, notuniversesbeyond, `oathbreaker`, partner, planar, related, reversible, showcase, spellbook, stamped, resource, seamonster, translucent
     
     case cycleland, bounceland, checkland, canopyland, dual, fastland, fetchland, filterland, gainland, painland, scryland, shadowland, shockland, storageland, triland, battleland, bondland, triome, slowland, snarl, owned
     
@@ -567,6 +567,12 @@ indirect public enum ScryfallSearchToken: Hashable, Equatable, Codable, Sendable
         return "Source Material"
       case .worthy:
         return "Worthy"
+      case .resource:
+        return "Resource ID"
+      case .seamonster:
+        return "Sea Monster"
+      case .translucent:
+        return "Translucent"
       }
     }
     
@@ -601,6 +607,8 @@ indirect public enum ScryfallSearchToken: Hashable, Equatable, Codable, Sendable
         return ["crowdland", "battlebondland"]
       case .etched:
         return ["etch"]
+      case .finalfantasy:
+        return ["ff"]
       case .doublesided:
         return ["dfc", "doublefaced"]
       default:
@@ -745,6 +753,9 @@ indirect public enum ScryfallSearchToken: Hashable, Equatable, Codable, Sendable
       case .stamped: "the cards have a non-date stamp"
       case .sourcematerial: "the cards are Source Material cards"
       case .worthy: "the cards are considered worthy"
+      case .resource: "the cards have a Resource ID"
+      case .seamonster: "the cards are Krakens, Leviathans, Octopuses, Serpents, or Whales"
+      case .translucent: "the cards have a translucent card frame"
       }
     }
     
@@ -802,7 +813,8 @@ indirect public enum ScryfallSearchToken: Hashable, Equatable, Codable, Sendable
       .tcgplayer, .textless, .token, .tombstone, .transform, .onlyprint,
       .vanilla, .variation, .watermark, .gamechanger, .beginnerbox,
       .startercollection, .universesbeyond, .finalfantasy, .atypical,
-      .default, .notuniversesbeyond, .prepare, .worthy
+      .default, .notuniversesbeyond, .prepare, .worthy, .resource,
+      .seamonster, .translucent
     ].sorted { $0.title < $1.title }
     
     public var option: Option {
