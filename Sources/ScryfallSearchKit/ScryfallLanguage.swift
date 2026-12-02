@@ -79,7 +79,7 @@ public enum ScryfallLanguage: RawRepresentable, Codable, Equatable, Hashable, Ca
     case .phyrexian: "ph"
     case .quenya: "qya"
     case .dwarvish: "dw"
-    case .klingon: "kl"
+    case .klingon: "tlh"
     case .unknown(let abbr): abbr.lowercased()
     }
   }
