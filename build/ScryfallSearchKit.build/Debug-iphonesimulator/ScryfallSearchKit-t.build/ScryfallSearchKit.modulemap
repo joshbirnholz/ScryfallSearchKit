@@ -1,0 +1,4 @@
+module ScryfallSearchKit {
+header "ScryfallSearchKit-Swift.h"
+export *
+}
