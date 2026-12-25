@@ -12,6 +12,7 @@ public enum ScryfallSecurityStamp: String, Codable, Equatable, Hashable, CaseIte
   case acorn
   case arena
   case heart
+  case circle
 
   public var descriptiveString: String {
     switch self {
@@ -20,6 +21,7 @@ public enum ScryfallSecurityStamp: String, Codable, Equatable, Hashable, CaseIte
     case .acorn: "acorn/funny"
     case .arena: "Arena"
     case .heart: "heart"
+    case .circle: "circular"
     }
   }
 }

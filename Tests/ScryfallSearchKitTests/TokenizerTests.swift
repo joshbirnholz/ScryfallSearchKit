@@ -121,7 +121,8 @@ private func parse(_ query: String, lenient: Bool = false) -> ScryfallSearchToke
   @Test func unrecognizedKeysFailInStrictMode() {
     #expect(parse("foo:bar") == nil)
     #expect(parse("t:elf foo:bar") == nil)
-    #expect(parse("c:m") == nil) // multicolor isn't representable
+    #expect(parse("c:glint") == nil) // not a Scryfall nickname
+    #expect(parse("order:nonsense") == nil)
   }
 
   @Test func unrecognizedKeysAreKeptVerbatimInLenientMode() {
@@ -142,6 +143,28 @@ private func parse(_ query: String, lenient: Bool = false) -> ScryfallSearchToke
     #expect(parse("commander:wu") == .colors(.identity, [.w, .u], .atMost))
     #expect(parse("c:2") == .colorCount(.color, 2, .exactly))
     #expect(parse("id>=3") == .colorCount(.identity, 3, .including))
+    #expect(parse("c:m") == .colorCount(.color, 2, .including))
+    #expect(parse("c:multicolor") == .colorCount(.color, 2, .including))
+    #expect(parse("id:m") == .colorCount(.identity, 2, .including))
+    #expect(parse("c=chaos") == .colors(.color, [.u, .b, .r, .g], .exactly))
+    #expect(parse("c:artifice") == .colors(.color, [.w, .u, .b, .r], .including))
+  }
+
+  @Test func uniqueShorthands() {
+    #expect(parse("++ t:elf") == .and(.unique("prints"), .type("elf")))
+    #expect(parse("@@") == .unique("art"))
+    #expect(parse(#""++""#) == .cardName("++"))
+  }
+
+  @Test func nameRegexKeepsItsKey() {
+    #expect(parse(#"name:/\bizzet\b/"#) == .cardName(#"/\bizzet\b/"#))
+    #expect(ScryfallSearchToken.cardName(#"/\bizzet\b/"#).queryString == #"name:/\bizzet\b/"#)
+  }
+
+  @Test func displayKeywordsAreDirectives() {
+    let token = try! #require(parse("t:elf order:edhrec dir:desc display:text prefer:ub"))
+    #expect(token.directives == ScryfallSearchDirectives(prefer: .universesbeyond, order: .edhrec, direction: .desc, display: .text))
+    #expect(token.filterToken == .type("elf"))
   }
 
   @Test func keysAreCaseInsensitive() {
@@ -200,6 +223,34 @@ private func parse(_ query: String, lenient: Bool = false) -> ScryfallSearchToke
     ("function:removal", .function("removal")),
     ("otag:removal", .function("removal")),
     ("owned>=2", .owned(2, .including)),
+    ("fo:flying", .fullOracle("flying")),
+    ("fulloracle:flying", .fullOracle("flying")),
+    ("produces:wu", .produces(.including, "wu")),
+    ("produces=2", .produces(.exactly, "2")),
+    ("pt>=20", .numeric(.powerToughness, .including, "20")),
+    ("powtou>=20", .numeric(.powerToughness, .including, "20")),
+    ("def>=4", .numeric(.defense, .including, "4")),
+    ("edhrecrank<=100", .numeric(.edhrecRank, .atMost, "100")),
+    ("illustrations>1", .numeric(.illustrations, .greaterThan, "1")),
+    ("prints=1", .numeric(.prints, .exactly, "1")),
+    ("sets>=20", .numeric(.sets, .including, "20")),
+    ("paperprints=1", .numeric(.paperPrints, .exactly, "1")),
+    ("papersets:1", .numeric(.paperSets, .exactly, "1")),
+    ("date>=2015-08-18", .date(.including, "2015-08-18")),
+    ("date>ori", .date(.greaterThan, "ori")),
+    ("g:fin", .groups(["fin"])),
+    ("group:fin,fic", .groups(["fin", "fic"])),
+    ("order:rarity", .order(.rarity)),
+    ("sort:edhrec", .order(.edhrec)),
+    ("direction:asc", .direction(.asc)),
+    ("display:checklist", .display(.checklist)),
+    ("as:text", .display(.text)),
+    ("prefer:notub", .prefer(.notuniversesbeyond)),
+    ("prefer:usdlow", .prefer(.usdLow)),
+    ("frame:legendary", .frame(.legendary)),
+    ("frame:showcase", .frame(.showcase)),
+    ("stamp:circle", .stamp(.circle)),
+    ("mv:even", .stats(.cmc, .exactly, "even")),
   ])
   func term(_ query: String, _ expected: ScryfallSearchToken) {
     #expect(parse(query) == expected)
@@ -327,6 +378,32 @@ let roundTripCorpus: [String] = [
   "t:legend t:walker",
   "unique:prints !Counterspell",
   "include:extras t:scheme",
+  "c:m t:dragon",
+  "id:m t:dragon",
+  "c=chaos",
+  "c:aggression t:creature",
+  "fo:flying t:dragon",
+  #"fo:"enters tapped""#,
+  "produces=wu",
+  "produces:c t:land",
+  "pt>=20",
+  "edhrec<=10",
+  "illustrations>8",
+  "prints=1 t:dragon",
+  "papersets=1 t:dragon",
+  "sets>=40",
+  "date>=2025-01-01 t:dragon",
+  "date>ori t:dragon",
+  "g:fin t:creature",
+  #"name:/\bizzet\b/"#,
+  "frame:legendary t:dragon",
+  "stamp:circle",
+  "mv:even t:dragon",
+  "t:dragon order:edhrec direction:asc",
+  "t:dragon display:text",
+  "@@ !Counterspell",
+  "++ t:dragon",
+  "prefer:ub t:dragon",
 ]
 
 @Suite struct RoundTripTests {

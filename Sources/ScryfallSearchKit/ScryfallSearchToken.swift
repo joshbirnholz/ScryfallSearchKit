@@ -837,6 +837,29 @@ indirect public enum ScryfallSearchToken: Hashable, Equatable, Codable, Sendable
     
     case showcase
     case extendedart
+    case legendary
+    case miracle
+    case enchantment
+    case nyxtouched
+    case draft
+    case devoid
+    case tombstone
+    case colorshifted
+    case inverted
+    case sunmoondfc
+    case compasslanddfc
+    case originpwdfc
+    case mooneldrazidfc
+    case waxingandwaningmoondfc
+    case companion
+    case etched
+    case snow
+    case lesson
+    case shatteredglass
+    case convertdfc
+    case fandfc
+    case upsidedowndfc
+    case spree
     
     public var name: String {
       switch self {
@@ -854,6 +877,52 @@ indirect public enum ScryfallSearchToken: Hashable, Equatable, Codable, Sendable
         "Showcase"
       case .extendedart:
         "Extended Art"
+      case .legendary:
+        "Legendary Crown"
+      case .miracle:
+        "Miracle"
+      case .enchantment:
+        "Enchantment"
+      case .nyxtouched:
+        "Nyxtouched"
+      case .draft:
+        "Draft Matters"
+      case .devoid:
+        "Devoid"
+      case .tombstone:
+        "Tombstone"
+      case .colorshifted:
+        "Colorshifted"
+      case .inverted:
+        "Inverted Text"
+      case .sunmoondfc:
+        "Sun and Moon DFC"
+      case .compasslanddfc:
+        "Compass and Land DFC"
+      case .originpwdfc:
+        "Origins Planeswalker DFC"
+      case .mooneldrazidfc:
+        "Moon and Eldrazi DFC"
+      case .waxingandwaningmoondfc:
+        "Waxing and Waning Moon DFC"
+      case .companion:
+        "Companion"
+      case .etched:
+        "Etched Foil"
+      case .snow:
+        "Snow"
+      case .lesson:
+        "Lesson"
+      case .shatteredglass:
+        "Shattered Glass"
+      case .convertdfc:
+        "Convert DFC"
+      case .fandfc:
+        "Fan DFC"
+      case .upsidedowndfc:
+        "Upside-Down DFC"
+      case .spree:
+        "Spree"
       }
     }
   }
@@ -910,6 +979,75 @@ indirect public enum ScryfallSearchToken: Hashable, Equatable, Codable, Sendable
     }
   }
   
+  /// Numeric card properties that aren't one of the Advanced Search ``Stat``s.
+  public enum NumericField: String, CaseIterable, Codable, Sendable {
+    /// Total power and toughness (`pt`, `powtou`).
+    case powerToughness = "pt"
+    /// Battle defense (`def`, `defense`).
+    case defense = "def"
+    /// EDHREC popularity rank, starting at 1 (`edhrec`, `edhrecrank`).
+    case edhrecRank = "edhrec"
+    /// Number of distinct illustrations.
+    case illustrations
+    /// Number of printings.
+    case prints
+    /// Number of distinct sets.
+    case sets
+    /// Number of paper printings.
+    case paperPrints = "paperprints"
+    /// Number of distinct paper sets.
+    case paperSets = "papersets"
+
+    public var humanReadable: String {
+      switch self {
+      case .powerToughness: "total power and toughness"
+      case .defense: "defense"
+      case .edhrecRank: "EDHREC rank"
+      case .illustrations: "number of illustrations"
+      case .prints: "number of printings"
+      case .sets: "number of sets"
+      case .paperPrints: "number of paper printings"
+      case .paperSets: "number of paper sets"
+      }
+    }
+  }
+
+  /// `order:` (also `sort:`) values.
+  public enum Order: String, CaseIterable, Codable, Sendable {
+    case name, released, set, rarity, color, usd, tix, eur, cmc, power, toughness, artist, edhrec, review, spoiled, penny
+
+    public var name: String {
+      switch self {
+      case .name: "Name"
+      case .released: "Release Date"
+      case .set: "Set/Number"
+      case .rarity: "Rarity"
+      case .color: "Color"
+      case .usd: "Price: USD"
+      case .tix: "Price: TIX"
+      case .eur: "Price: EUR"
+      case .cmc: "Mana Value"
+      case .power: "Power"
+      case .toughness: "Toughness"
+      case .artist: "Artist Name"
+      case .edhrec: "EDHREC Rank"
+      case .review: "Set Review"
+      case .spoiled: "Spoiled Date"
+      case .penny: "Penny Dreadful Rank"
+      }
+    }
+  }
+
+  /// `direction:` values.
+  public enum Direction: String, CaseIterable, Codable, Sendable {
+    case asc, desc
+  }
+
+  /// `display:` values.
+  public enum Display: String, CaseIterable, Codable, Sendable {
+    case grid, checklist, full, text
+  }
+
   case direct(query:String, name:String? = nil, humanReadableDescription: String? = nil)
   case cardName(String, exact: Bool = false)
   case oracleContains(String)
@@ -949,6 +1087,18 @@ indirect public enum ScryfallSearchToken: Hashable, Equatable, Codable, Sendable
   case prefer(Prefer?)
   case art(String)
   case function(String)
+  /// `fo:` / `fulloracle:`, which includes reminder text.
+  case fullOracle(String)
+  /// `produces:`. The value is colors (`wu`) or a count (`2`).
+  case produces(Quantifier = .including, String)
+  /// `g:` / `group:` set codes.
+  case groups([String])
+  /// `date:`. The value is a `yyyy-mm-dd` date, a set code, `now` or `today`.
+  case date(Quantifier, String)
+  case numeric(NumericField, Quantifier, String)
+  case order(Order)
+  case direction(Direction)
+  case display(Display)
   
   case and(ScryfallSearchToken, ScryfallSearchToken)
   case or(ScryfallSearchToken, ScryfallSearchToken)
@@ -1558,13 +1708,10 @@ indirect public enum ScryfallSearchToken: Hashable, Equatable, Codable, Sendable
   }
   
   public var noPredicateAllowed: Bool {
-    if case .unique(_) = self {
-      return true
-    } else if case .include(_) = self {
-      return true
+    switch self {
+    case .unique, .include, .order, .direction, .display: true
+    default: false
     }
-    
-    return false
   }
   
   public var queryString: String {
@@ -1578,7 +1725,10 @@ indirect public enum ScryfallSearchToken: Hashable, Equatable, Codable, Sendable
       }
     case .cardName(let text, let exact):
 //      let string = spaceFixed(text)
-      return exact ? "!" + spaceFixed(text) : nameFixed(text)
+      if exact { return "!" + spaceFixed(text) }
+      // A bare /regex/ isn't a name search on Scryfall; it needs the key.
+      if text.count >= 2, text.hasPrefix("/"), text.hasSuffix("/") { return "name:\(text)" }
+      return nameFixed(text)
     case .oracleContains(let text):
 //      let words = text.components(separatedBy: .whitespacesAndNewlines)
 //      if words.count == 1, let first = words.first {
@@ -1677,6 +1827,22 @@ indirect public enum ScryfallSearchToken: Hashable, Equatable, Codable, Sendable
       return "art:\(value)"
     case .function(let value):
       return "function:\(value)"
+    case .fullOracle(let text):
+      return "fo:\(spaceFixed(text))"
+    case .produces(let quantifier, let value):
+      return "produces\(quantifier.rawValue)\(value)"
+    case .groups(let groups):
+      return "group:\(groups.joined(separator: ","))"
+    case .date(let quantifier, let value):
+      return "date\(quantifier.rawValue)\(value)"
+    case .numeric(let field, let quantifier, let value):
+      return "\(field.rawValue)\(quantifier.rawValue)\(value)"
+    case .order(let value):
+      return "order:\(value.rawValue)"
+    case .direction(let value):
+      return "direction:\(value.rawValue)"
+    case .display(let value):
+      return "display:\(value.rawValue)"
     case .direct(query: let query, name: _, humanReadableDescription: _):
       return query
     }
@@ -1912,6 +2078,18 @@ indirect public enum ScryfallSearchToken: Hashable, Equatable, Codable, Sendable
         return "the illustration doesn't contain “\(value)”"
       case .function(let value):
         return "the card isn't tagged “\(value)”"
+      case .fullOracle(let text):
+        return "the full text doesn’t include “\(text)”"
+      case .produces(let quantifier, let value):
+        return "the card doesn’t produce \(quantifier == .including ? "" : quantifier.humanReadable + " ")\(value)"
+      case .groups(let groups):
+        return "the set group is not one of \(groups.map { "“\($0)”" }.joined(separator: ", "))"
+      case .date(let quantifier, let value):
+        return "the release date is not \(quantifier.numericHumanReadable) \(value)"
+      case .numeric(let field, let quantifier, let value):
+        return "the \(field.humanReadable) is not \(quantifier.numericHumanReadable) \(value)"
+      case .order, .direction, .display:
+        return nil
       case .direct(query: _, name: _, humanReadableDescription: _):
         return nil
       }
@@ -1973,6 +2151,21 @@ indirect public enum ScryfallSearchToken: Hashable, Equatable, Codable, Sendable
       return "the illustration contains “\(value)”"
     case .function(let value):
       return "the card is tagged “\(value)”"
+    case .fullOracle(let text):
+      return "the full text includes “\(text)”"
+    case .produces(let quantifier, let value):
+      return "the card produces \(quantifier == .including ? "" : quantifier.humanReadable + " ")\(value)"
+    case .groups(let groups):
+      if groups.count == 1, let first = groups.first {
+        return "the set group is “\(first)”"
+      }
+      return "the set group is one of \(groups.map { "“\($0)”" }.joined(separator: ", "))"
+    case .date(let quantifier, let value):
+      return "the release date \(quantifier.numericHumanReadable) \(value)"
+    case .numeric(let field, let quantifier, let value):
+      return "the \(field.humanReadable) \(quantifier.numericHumanReadable) \(value)"
+    case .order, .direction, .display:
+      return nil
     case .direct(query: _, name: _, humanReadableDescription: let description):
       return description
     }
@@ -1985,6 +2178,8 @@ indirect public enum ScryfallSearchToken: Hashable, Equatable, Codable, Sendable
     case .include(_):
       return false
     case .year, .stats, .price, .unique(_), .artists(_, _), .collectorNumber(_, _), .prefer:
+      return false
+    case .date, .numeric, .order, .direction, .display:
       return false
     default:
       return true

@@ -277,7 +277,12 @@ struct Parser {
       return inner
     case .close, .or, .not:
       return nil
-    case .word(let value, let exact, _):
+    case .word(let value, let exact, let raw):
+      // Shorthands for unique:prints and unique:art.
+      if !exact, raw == value {
+        if value == "++" { return .unique("prints") }
+        if value == "@@" { return .unique("art") }
+      }
       return .cardName(value, exact: exact)
     case .keyValue(let key, let op, let value, let raw):
       if let token = TermMapper.token(key: key, op: op, value: value) {
@@ -306,6 +311,9 @@ enum TermMapper {
     "obscura": [.w, .u, .b], "raugrin": [.u, .r, .w], "savai": [.r, .w, .b],
     "brokers": [.g, .w, .u], "maestros": [.u, .b, .r], "zagoth": [.b, .g, .u],
     "riveteers": [.b, .r, .g],
+    // Four-color nicknames, named for the missing color's opposite.
+    "chaos": [.u, .b, .r, .g], "aggression": [.w, .b, .r, .g], "altruism": [.w, .u, .r, .g],
+    "growth": [.w, .u, .b, .g], "artifice": [.w, .u, .b, .r],
   ]
 
   /// Parses a color string like `wub` or a guild/shard name. Returns `[]` if
@@ -349,6 +357,11 @@ enum TermMapper {
         guard let q = quantifier(colon: .exactly) else { return nil }
         return .colorCount(choice, count, q)
       }
+      // Multicolor means two or more colors.
+      if lowerValue == "m" || lowerValue == "multicolor" {
+        guard isEquality(op) else { return nil }
+        return .colorCount(choice, 2, .including)
+      }
       let colors = colors(in: value)
       guard !colors.isEmpty else { return nil }
       let colon: Q = colors == [.c] ? .exactly : (choice == .color ? .including : .atMost)
@@ -362,6 +375,48 @@ enum TermMapper {
     case "o", "oracle":
       guard isEquality(op), !value.isEmpty else { return nil }
       return .oracleContains(value)
+
+    case "fo", "fulloracle":
+      guard isEquality(op), !value.isEmpty else { return nil }
+      return .fullOracle(value)
+
+    case "produces":
+      guard !value.isEmpty, let q = quantifier(colon: .including) else { return nil }
+      return .produces(q, value)
+
+    case "pt", "powtou", "def", "defense", "edhrec", "edhrecrank", "illustrations", "prints", "sets", "paperprints", "papersets":
+      guard !value.isEmpty, let q = quantifier(colon: .exactly) else { return nil }
+      let field: ScryfallSearchToken.NumericField = switch key {
+      case "pt", "powtou": .powerToughness
+      case "def", "defense": .defense
+      case "edhrec", "edhrecrank": .edhrecRank
+      case "illustrations": .illustrations
+      case "prints": .prints
+      case "sets": .sets
+      case "paperprints": .paperPrints
+      default: .paperSets
+      }
+      return .numeric(field, q, value)
+
+    case "date":
+      guard !value.isEmpty, let q = quantifier(colon: .exactly) else { return nil }
+      return .date(q, value)
+
+    case "g", "group":
+      guard isEquality(op), !value.isEmpty else { return nil }
+      return .groups(value.components(separatedBy: ","))
+
+    case "order", "sort":
+      guard isEquality(op), let order = ScryfallSearchToken.Order(rawValue: lowerValue) else { return nil }
+      return .order(order)
+
+    case "direction", "dir":
+      guard isEquality(op), let direction = ScryfallSearchToken.Direction(rawValue: lowerValue) else { return nil }
+      return .direction(direction)
+
+    case "display", "as":
+      guard isEquality(op), let display = ScryfallSearchToken.Display(rawValue: lowerValue) else { return nil }
+      return .display(display)
 
     case "name":
       guard isEquality(op), !value.isEmpty else { return nil }
@@ -499,7 +554,12 @@ enum TermMapper {
       return .game(game)
 
     case "prefer":
-      guard isEquality(op), let prefer = ScryfallSearchToken.Prefer(rawValue: lowerValue) else { return nil }
+      let aliases: [String: ScryfallSearchToken.Prefer] = [
+        "ub": .universesbeyond, "notub": .notuniversesbeyond,
+        "usdlow": .usdLow, "usdhigh": .usdHigh, "eurlow": .eurLow, "eurhigh": .eurHigh,
+        "tixlow": .tixLow, "tixhigh": .tixHigh,
+      ]
+      guard isEquality(op), let prefer = ScryfallSearchToken.Prefer(rawValue: lowerValue) ?? aliases[lowerValue] else { return nil }
       return .prefer(prefer)
 
     case "art", "atag", "arttag":

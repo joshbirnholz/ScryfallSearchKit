@@ -46,20 +46,37 @@ public struct ScryfallSearchDirectives: Equatable, Sendable {
   /// `include:` values, lowercased (e.g. `extras`).
   public var include: Set<String> = []
   public var prefer: ScryfallSearchToken.Prefer?
+  /// `order:` (or `sort:`).
+  public var order: ScryfallSearchToken.Order?
+  /// `direction:`.
+  public var direction: ScryfallSearchToken.Direction?
+  /// `display:`.
+  public var display: ScryfallSearchToken.Display?
 
-  public init(unique: String? = nil, include: Set<String> = [], prefer: ScryfallSearchToken.Prefer? = nil) {
+  public init(
+    unique: String? = nil,
+    include: Set<String> = [],
+    prefer: ScryfallSearchToken.Prefer? = nil,
+    order: ScryfallSearchToken.Order? = nil,
+    direction: ScryfallSearchToken.Direction? = nil,
+    display: ScryfallSearchToken.Display? = nil
+  ) {
     self.unique = unique
     self.include = include
     self.prefer = prefer
+    self.order = order
+    self.direction = direction
+    self.display = display
   }
 }
 
 extension ScryfallSearchToken {
   /// Whether this token changes how results are returned rather than which
-  /// cards match: `unique:`, `include:` and `prefer:`.
+  /// cards match: `unique:`, `include:`, `prefer:`, `order:`, `direction:`
+  /// and `display:`.
   public var isDirective: Bool {
     switch self {
-    case .unique, .include, .prefer: true
+    case .unique, .include, .prefer, .order, .direction, .display: true
     default: false
     }
   }
@@ -73,6 +90,9 @@ extension ScryfallSearchToken {
       case .unique(let value): result.unique = value.lowercased()
       case .include(let value): result.include.insert(value.lowercased())
       case .prefer(let value): result.prefer = value
+      case .order(let value): result.order = value
+      case .direction(let value): result.direction = value
+      case .display(let value): result.display = value
       default: break
       }
     }

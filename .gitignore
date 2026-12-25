@@ -4,3 +4,4 @@
 # Pre-rebuild copies kept for reference (also in ../ScryfallSearchKit-backup-2026-11-12.zip)
 OldSources/
 OldTests/
+build/
