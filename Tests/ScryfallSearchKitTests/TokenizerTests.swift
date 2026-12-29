@@ -296,6 +296,18 @@ private func parse(_ query: String, lenient: Bool = false) -> ScryfallSearchToke
     #expect(ScryfallSearchToken.cardName("-x").queryString == #""-x""#)
   }
 
+  @Test func emptyValuesAreNotQuoted() {
+    #expect(ScryfallSearchToken.oracleContains("").queryString == "o:")
+    #expect(ScryfallSearchToken.type("").queryString == "type:")
+  }
+
+  @Test func criterionAliasesNameTheSameCriterion() {
+    for value in ["instantorsorcery", "instantsorcery", "insor", "iors", "is", "InSor"] {
+      #expect(ScryfallSearchToken.Criterion(value: value) == .instantorsorcery)
+    }
+    #expect(ScryfallSearchToken.criterion("insor").humanReadableDescription == "the cards are instants or sorceries")
+  }
+
   @Test func valuesWithQuotesUseTheOtherQuoteStyle() {
     #expect(ScryfallSearchToken.oracleContains(#"named "x""#).queryString == #"o:'named "x"'"#)
     #expect(ScryfallSearchToken.oracleContains("don't stop").queryString == #"o:"don't stop""#)

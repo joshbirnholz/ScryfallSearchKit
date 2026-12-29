@@ -291,7 +291,7 @@ indirect public enum ScryfallSearchToken: Hashable, Equatable, Codable, Sendable
   public enum Criterion: String, CaseIterable, Codable, Sendable {
     case adventure, arenaid, artist, artistmisprint, augmentation, back, booster, boosterfun, brawlcommander, buyabox, ci, colorshifted, commander, companion, manland, datestamped, digital, doublesided, etb, etched, englishart, extra, firstprint, flavorname, flavor, flip, foil, fbb, fwb, frenchvanilla, fullart, funny, future, gameday, hires, historic, splitmana, intropack, invitational, leveler, localizedname, mtgoid, masterpiece, meld, modal, mdfc, modern, multiverse, new, nonfoil, old, oversized, paperart, party, permanent, phyrexian, planeswalkerdeck, prerelease, printedtext, promo, promostamped, release, reprint, reserved, spell, spikey, split, starterdeck, story, tcgplayer, textless, timeshifted, token, tombstone, transform, onlyprint, vanilla, variation, watermark, alchemy, bear, stamp, outlaw, serialized, gamechanger, beginnerbox, startercollection, universesbeyond, normal, finalfantasy, atypical, `default`, prepare, sourcematerial, worthy
     
-    case artseries, borderless, cardmarket, `class`, contentwarning, covered, duelcommander, extended, illustration, lights, notuniversesbeyond, `oathbreaker`, partner, planar, related, reversible, showcase, spellbook, stamped, resource, seamonster, translucent
+    case artseries, borderless, cardmarket, `class`, contentwarning, covered, duelcommander, extended, illustration, lights, notuniversesbeyond, `oathbreaker`, partner, planar, related, reversible, showcase, spellbook, stamped, resource, seamonster, translucent, instantorsorcery
     
     case cycleland, bounceland, checkland, canopyland, dual, fastland, fetchland, filterland, gainland, painland, scryland, shadowland, shockland, storageland, triland, battleland, bondland, triome, slowland, snarl, owned
     
@@ -573,6 +573,8 @@ indirect public enum ScryfallSearchToken: Hashable, Equatable, Codable, Sendable
         return "Sea Monster"
       case .translucent:
         return "Translucent"
+      case .instantorsorcery:
+        return "Instant Or Sorcery"
       }
     }
     
@@ -756,6 +758,7 @@ indirect public enum ScryfallSearchToken: Hashable, Equatable, Codable, Sendable
       case .resource: "the cards have a Resource ID"
       case .seamonster: "the cards are Krakens, Leviathans, Octopuses, Serpents, or Whales"
       case .translucent: "the cards have a translucent card frame"
+      case .instantorsorcery: "the cards are instants or sorceries"
       }
     }
     
@@ -793,6 +796,19 @@ indirect public enum ScryfallSearchToken: Hashable, Equatable, Codable, Sendable
     public var humanReadableNegation: String {
       return "not \(title)"
     }
+
+    /// Other names Scryfall accepts for a criterion, such as `is:insor`.
+    public static let aliases: [String: Criterion] = [
+      "instantsorcery": .instantorsorcery, "insor": .instantorsorcery,
+      "iors": .instantorsorcery, "is": .instantorsorcery,
+    ]
+
+    /// The criterion an `is:` value names, by its own name or an alias, ignoring case.
+    public init?(value: String) {
+      let value = value.lowercased()
+      guard let criterion = Criterion(rawValue: value) ?? Self.aliases[value] else { return nil }
+      self = criterion
+    }
     
     /// A list of criteria to show in suggestions and the Advanced search view.
     public static let options: [Criterion] = [
@@ -814,7 +830,7 @@ indirect public enum ScryfallSearchToken: Hashable, Equatable, Codable, Sendable
       .vanilla, .variation, .watermark, .gamechanger, .beginnerbox,
       .startercollection, .universesbeyond, .finalfantasy, .atypical,
       .default, .notuniversesbeyond, .prepare, .worthy, .resource,
-      .seamonster, .translucent
+      .seamonster, .translucent, .instantorsorcery
     ].sorted { $0.title < $1.title }
     
     public var option: Option {
@@ -1189,7 +1205,8 @@ indirect public enum ScryfallSearchToken: Hashable, Equatable, Codable, Sendable
     if string.count >= 2, string.hasPrefix("/"), string.hasSuffix("/") {
       return string
     }
-    let needsQuotes = string.isEmpty || string.contains { $0.isWhitespace || $0 == "(" || $0 == ")" || $0 == "\"" || $0 == "'" }
+    // An empty value stays empty, so a blank token like .oracleContains("") writes just o:.
+    let needsQuotes = string.contains { $0.isWhitespace || $0 == "(" || $0 == ")" || $0 == "\"" || $0 == "'" }
     guard needsQuotes else { return string }
     // Scryfall has no escape syntax inside quotes, so pick the quote style
     // the value doesn't contain.
@@ -1489,7 +1506,7 @@ indirect public enum ScryfallSearchToken: Hashable, Equatable, Codable, Sendable
         break
       }
     case .criterion(let c):
-      guard let criterion = Criterion(rawValue: c) else { return false }
+      guard let criterion = Criterion(value: c) else { return false }
       switch criterion {
 //      case .adventure:
 //        <#code#>
@@ -1924,7 +1941,7 @@ indirect public enum ScryfallSearchToken: Hashable, Equatable, Codable, Sendable
       }
       return "(\(first))"
     case .criterion(let value):
-      if let criterion = Criterion(rawValue: value), let text = criterion.humanReadable {
+      if let criterion = Criterion(value: value), let text = criterion.humanReadable {
         return text
       } else {
         return "the cards are “\(value)”"
@@ -1985,7 +2002,7 @@ indirect public enum ScryfallSearchToken: Hashable, Equatable, Codable, Sendable
       case .rarity(let rarity, let quantifier):
         return "the rarity is not \(quantifier.humanReadable) \(rarity.humanReadable)"
       case .criterion(let value):
-        if let criterion = Criterion(rawValue: value) {
+        if let criterion = Criterion(value: value) {
           if let text = criterion.negatedHumanReadable {
             return text
           } else if let text = criterion.humanReadable {
